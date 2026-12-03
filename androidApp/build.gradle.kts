@@ -73,9 +73,15 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         ndk {
-            abiFilters.add("x86_64")
-            abiFilters.add("armeabi-v7a")
-            abiFilters.add("arm64-v8a")
+            // -PonlyAbi=arm64-v8a builds a single-ABI APK (smaller download for phone testing)
+            val onlyAbi = project.findProperty("onlyAbi") as String?
+            if (onlyAbi != null) {
+                abiFilters.add(onlyAbi)
+            } else {
+                abiFilters.add("x86_64")
+                abiFilters.add("armeabi-v7a")
+                abiFilters.add("arm64-v8a")
+            }
         }
     }
 
