@@ -79,6 +79,15 @@ android {
         }
     }
 
+    signingConfigs {
+        getByName("debug") {
+            storeFile = file("debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+    }
+
     bundle {
         language {
             enableSplit = false
@@ -103,6 +112,8 @@ android {
             }
         }
         debug {
+            // Fixed key so each CI build installs over the previous one
+            signingConfig = signingConfigs.getByName("debug")
             isMinifyEnabled = false
             applicationIdSuffix = ".dev"
             versionNameSuffix = "-dev"
