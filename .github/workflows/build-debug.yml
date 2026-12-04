@@ -7,6 +7,10 @@ on:
     paths-ignore:
       - '**.md'
 
+# Needed to publish the release the app checks for updates
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -32,11 +36,28 @@ jobs:
       - name: Generate aboutLibraries.json
         run: ./gradlew exportLibraryDefinitions
 
+      # versionName becomes "<version-name>.<run number>", e.g. 2.7.0.12
       - name: Build debug APK
-        run: ./gradlew androidApp:assembleDebug -PonlyAbi=arm64-v8a
+        run: ./gradlew androidApp:assembleDebug -PonlyAbi=arm64-v8a -PbuildNumber=${{ github.run_number }}
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: app-debug
           path: androidApp/build/outputs/apk/debug/*.apk
+
+      # The app reads releases/latest of this repo and downloads SimpMusicDev-arm64.apk from it
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          base=$(grep '^version-name' gradle/libs.versions.toml | cut -d'"' -f2)
+          tag="v${base}.${{ github.run_number }}"
+          cp androidApp/build/outputs/apk/debug/androidApp-arm64-v8a-debug.apk SimpMusicDev-arm64.apk
+          git log -1 --format='%s%n%n%b' > notes.txt
+          gh release create "$tag" SimpMusicDev-arm64.apk \
+            --repo "${{ github.repository }}" \
+            --target "${{ github.sha }}" \
+            --title "SimpMusic Dev $tag" \
+            --notes-file notes.txt \
+            --latest

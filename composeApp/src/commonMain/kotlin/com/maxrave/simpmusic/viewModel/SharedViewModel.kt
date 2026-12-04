@@ -135,8 +135,6 @@ import kotlin.time.Duration.Companion.days
 // so the ask comes back after an update - same policy as OPEN_APP_TIME.
 const val FOOTGUNS_STAR_KEY = "footguns_starred"
 
-private const val UPDATE_CHECK_DISABLED = true
-
 @OptIn(ExperimentalCoroutinesApi::class)
 class SharedViewModel(
     private val dataStoreManager: DataStoreManager,
@@ -1314,16 +1312,12 @@ class SharedViewModel(
     val updateResponse: StateFlow<UpdateData?> = _updateResponse
 
     fun checkForUpdate() {
-        // Fork: never checks the upstream SimpMusic releases.
-        if (UPDATE_CHECK_DISABLED) {
-            _isCheckingUpdate.value = false
-            return
-        }
         // Raised before the coroutine starts, so Home's launch banner, which reads it right after
         // startup, can never miss a check that is already under way but not yet marked.
         _isCheckingUpdate.value = true
         viewModelScope.launch {
-            val updateChannel = dataStoreManager.updateChannel.first()
+            // Fork: always the fork's own GitHub releases (raijyo/SimpMusic), never F-Droid.
+            val updateChannel = DataStoreManager.GITHUB
             dataStoreManager.putString(
                 "CheckForUpdateAt",
                 System.currentTimeMillis().toString(),

@@ -945,7 +945,7 @@ fun App(
                                 onClick = {
                                     shouldShowUpdateDialog = false
                                     viewModel.showedUpdateDialog = false
-                                    openUrl("https://simpmusic.org/download")
+                                    openUrl("https://github.com/raijyo/SimpMusic/releases/latest/download/SimpMusicDev-arm64.apk")
                                 },
                             ) {
                                 Text(

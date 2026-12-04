@@ -29,9 +29,11 @@ android {
             libs.versions.version.code
                 .get()
                 .toInt()
+        // Fork: CI passes -PbuildNumber=<run number> so every build is newer than the last ("2.7.0.12").
+        val buildNumber = project.findProperty("buildNumber") as String?
         versionName =
             libs.versions.version.name
-                .get()
+                .get() + (buildNumber?.let { ".$it" } ?: "")
         vectorDrawables.useSupportLibrary = true
         multiDexEnabled = true
 

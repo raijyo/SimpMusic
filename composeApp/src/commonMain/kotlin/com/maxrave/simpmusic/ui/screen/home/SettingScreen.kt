@@ -232,6 +232,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import simpmusic.composeapp.generated.resources.ai_model_id_required
 import simpmusic.composeapp.generated.resources.ai_provider
 import simpmusic.composeapp.generated.resources.app_log
+import simpmusic.composeapp.generated.resources.check_for_update
+import simpmusic.composeapp.generated.resources.auto_check_for_update_description
+import simpmusic.composeapp.generated.resources.auto_check_for_update
 import simpmusic.composeapp.generated.resources.app_log_description
 import simpmusic.composeapp.generated.resources.app_name
 import simpmusic.composeapp.generated.resources.developer_option
@@ -2844,6 +2847,18 @@ fun SettingScreen(
                         subtitle = stringResource(Res.string.version_format, VersionManager.getVersionName()),
                         onClick = {
                             navController.navigate(CreditDestination)
+                        },
+                    )
+                    SettingItem(
+                        title = stringResource(Res.string.auto_check_for_update),
+                        subtitle = stringResource(Res.string.auto_check_for_update_description),
+                        switch = (autoCheckUpdate to { viewModel.setAutoCheckUpdate(it) }),
+                    )
+                    SettingItem(
+                        title = stringResource(Res.string.check_for_update),
+                        subtitle = checkForUpdateSubtitle,
+                        onClick = {
+                            sharedViewModel.checkForUpdate()
                         },
                     )
                     SettingItem(
