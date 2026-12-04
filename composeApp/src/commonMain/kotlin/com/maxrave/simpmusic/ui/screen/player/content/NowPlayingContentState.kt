@@ -20,6 +20,8 @@ import com.maxrave.simpmusic.viewModel.UIEvent
 import kotlinx.coroutines.flow.StateFlow
 import kotlin.math.roundToInt
 
+private const val LYRICS_VOTING_DISABLED = true
+
 /**
  * Whether the lyrics currently on screen can be rated.
  *
@@ -34,6 +36,8 @@ import kotlin.math.roundToInt
  * a new style had no reason to go looking for it.
  */
 internal fun NowPlayingScreenData.LyricsData?.canVote(): Boolean {
+    // Fork: rating lyrics is removed, so no style shows the vote button.
+    if (LYRICS_VOTING_DISABLED) return false
     val data = this ?: return false
     val votableLyrics =
         data.lyricsProvider == LyricsProvider.SIMPMUSIC && data.lyrics.simpMusicLyrics != null

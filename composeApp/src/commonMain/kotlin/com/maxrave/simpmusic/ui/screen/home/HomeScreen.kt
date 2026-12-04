@@ -268,6 +268,8 @@ private val homeMoods =
         Res.string.focus to HOME_PARAMS_FOCUS,
     )
 
+private const val PROMO_BANNERS_DISABLED = true
+
 @OptIn(ExperimentalMaterial3Api::class)
 @ExperimentalFoundationApi
 @Composable
@@ -452,29 +454,12 @@ fun HomeScreen(
             }
         }
     }
-    LaunchedEffect(openAppTime, shareLyricsPermissions) {
-        Logger.w("HomeScreen", "openAppTime: $openAppTime, shareLyricsPermissions: $shareLyricsPermissions")
-        if (openAppTime >= 10 && openAppTime % 10 == 0 && openAppTime <= 50) {
-            showReviewDialog = true
-        } else if ((openAppTime == 1 || openAppTime % 15 == 0) && openAppTime <= 60 && !shareLyricsPermissions) {
-            showRequestShareLyricsPermissions = true
-        } else if (openAppTime == 5) {
-            // Blog promo: one-shot after 5 app opens, bump key suffix to re-promote later
-            if (sharedViewModel.getString(BLOG_PROMO_KEY) != "true") {
-                showBlogPromoDialog = true
-            }
-        } else if (openAppTime % 10 == 6 &&
-            openAppTime <= 46 &&
-            sharedViewModel.getString(FOOTGUNS_STAR_KEY) != "true"
-        ) {
-            // kotlin-footguns star prompt: 6, 16, 26, 36, 46 - one open after each review milestone,
-            // and clear of the share-lyrics (15, 45) and blog-promo (5) milestones
-            showFootgunsDialog = true
-        } else {
-            showReviewDialog = false
-            showFootgunsDialog = false
-            showRequestShareLyricsPermissions = false
-        }
+    // Fork: no review, GitHub-star, blog-promo or lyrics-sharing prompts on launch.
+    LaunchedEffect(openAppTime) {
+        showReviewDialog = false
+        showFootgunsDialog = false
+        showBlogPromoDialog = false
+        showRequestShareLyricsPermissions = false
     }
 
     val shouldStartPaginate =
@@ -580,7 +565,8 @@ fun HomeScreen(
     // started at launch, however long that takes, so an update dialog comes first. Then it takes the
     // first banner this version has not shown yet.
     LaunchedEffect(Unit) {
-        if (promoLaunchDecided) return@LaunchedEffect
+        // Fork: remote promo banners are never shown.
+        if (PROMO_BANNERS_DISABLED || promoLaunchDecided) return@LaunchedEffect
         // Marked at the start, not the end: leaving Home cancels this for good (by then the user is
         // busy elsewhere), and a value written while Home is being left would not be saved.
         promoLaunchDecided = true
