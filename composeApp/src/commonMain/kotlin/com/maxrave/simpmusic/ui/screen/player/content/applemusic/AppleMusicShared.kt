@@ -1,5 +1,6 @@
 package com.maxrave.simpmusic.ui.screen.player.content.applemusic
 
+import com.maxrave.simpmusic.ForkFlags
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.LinearEasing
@@ -892,19 +893,21 @@ internal fun AppleMusicActionRow(
                             .fillMaxHeight()
                             .background(Color.White.copy(alpha = 0.20f)),
                 )
-                AppleMusicCapsuleSegment(
-                    icon = SimpIcons.Groups,
-                    width = segmentWidth,
-                    highlighted = room.inRoom,
-                    onClick = onOpenListenTogether,
-                )
-                Box(
-                    modifier =
-                        Modifier
-                            .width(1.dp)
-                            .fillMaxHeight()
-                            .background(Color.White.copy(alpha = 0.20f)),
-                )
+                if (ForkFlags.SHOW_LISTEN_TOGETHER) {
+                    AppleMusicCapsuleSegment(
+                        icon = SimpIcons.Groups,
+                        width = segmentWidth,
+                        highlighted = room.inRoom,
+                        onClick = onOpenListenTogether,
+                    )
+                    Box(
+                        modifier =
+                            Modifier
+                                .width(1.dp)
+                                .fillMaxHeight()
+                                .background(Color.White.copy(alpha = 0.20f)),
+                    )
+                }
                 AppleMusicCapsuleSegment(
                     icon = SimpIcons.CommentOutline,
                     width = segmentWidth,

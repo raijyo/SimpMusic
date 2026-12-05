@@ -1,5 +1,6 @@
 package com.maxrave.simpmusic.utils
 
+import com.maxrave.simpmusic.ForkFlags
 import com.eygraber.uri.Uri
 import com.maxrave.common.LibraryChipType
 import com.maxrave.simpmusic.Platform
@@ -24,9 +25,10 @@ fun isAppLinkAvailable(
 ): Boolean =
     when {
         appPath !in APP_LINK_PATHS -> false
-        appPath == "analytics" || appPath == "taste" -> localTrackingOn
+        appPath == "analytics" -> ForkFlags.SHOW_ANALYTICS && localTrackingOn // Fork
+        appPath == "taste" -> localTrackingOn
         appPath == "recognize" -> getPlatform() == Platform.Android
-        appPath == "library" && libraryTab == LibraryChipType.WRAPPED -> localTrackingOn
+        appPath == "library" && libraryTab == LibraryChipType.WRAPPED -> ForkFlags.SHOW_WRAPPED && localTrackingOn // Fork
         appPath == "library" && libraryTab == LibraryChipType.YOUTUBE_MUSIC_PLAYLIST -> youTubeLoggedIn
         else -> true
     }

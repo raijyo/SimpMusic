@@ -1,5 +1,6 @@
 package com.maxrave.simpmusic.ui.screen.player.content
 
+import com.maxrave.simpmusic.ForkFlags
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateContentSize
@@ -627,16 +628,18 @@ internal fun ExpressiveBelowTheFold(
                             }
                             Spacer(modifier = Modifier.width(8.dp))
                         }
-                        CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
-                            IconButton(
-                                onClick = { showShareLyricsSheet = true },
-                            ) {
-                                Icon(
-                                    imageVector = SimpIcons.Share,
-                                    contentDescription = stringResource(Res.string.share_lyrics),
-                                    tint = colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(16.dp),
-                                )
+                        if (ForkFlags.SHOW_LYRICS_IMAGE_SHARE) {
+                            CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
+                                IconButton(
+                                    onClick = { showShareLyricsSheet = true },
+                                ) {
+                                    Icon(
+                                        imageVector = SimpIcons.Share,
+                                        contentDescription = stringResource(Res.string.share_lyrics),
+                                        tint = colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.size(16.dp),
+                                    )
+                                }
                             }
                         }
                         Spacer(modifier = Modifier.width(8.dp))

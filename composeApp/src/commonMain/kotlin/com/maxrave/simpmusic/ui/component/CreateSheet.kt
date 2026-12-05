@@ -1,5 +1,6 @@
 package com.maxrave.simpmusic.ui.component
 
+import com.maxrave.simpmusic.ForkFlags
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -219,12 +220,14 @@ private fun CreateSheet(
                     subtitle = stringResource(Res.string.create_radio_description),
                     onClick = onRadio,
                 )
-                CreateRow(
-                    icon = SimpIcons.Groups,
-                    title = stringResource(Res.string.listen_together),
-                    subtitle = stringResource(if (liveRoom) Res.string.create_room_live else Res.string.create_room_description),
-                    onClick = onListenTogether,
-                )
+                if (ForkFlags.SHOW_LISTEN_TOGETHER) {
+                    CreateRow(
+                        icon = SimpIcons.Groups,
+                        title = stringResource(Res.string.listen_together),
+                        subtitle = stringResource(if (liveRoom) Res.string.create_room_live else Res.string.create_room_description),
+                        onClick = onListenTogether,
+                    )
+                }
                 EndOfModalBottomSheet()
             }
         }

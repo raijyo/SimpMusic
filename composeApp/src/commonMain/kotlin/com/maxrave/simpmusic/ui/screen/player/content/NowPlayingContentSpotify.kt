@@ -2,6 +2,7 @@
 
 package com.maxrave.simpmusic.ui.screen.player.content
 
+import com.maxrave.simpmusic.ForkFlags
 import androidx.compose.animation.Animatable
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
@@ -1360,16 +1361,18 @@ fun NowPlayingContentSpotify(
                                             }
                                             Spacer(modifier = Modifier.width(8.dp))
                                         }
-                                        CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
-                                            IconButton(
-                                                onClick = { showShareLyricsSheet = true },
-                                            ) {
-                                                Icon(
-                                                    imageVector = SimpIcons.Share,
-                                                    contentDescription = stringResource(Res.string.share_lyrics),
-                                                    tint = Color.White,
-                                                    modifier = Modifier.size(16.dp),
-                                                )
+                                        if (ForkFlags.SHOW_LYRICS_IMAGE_SHARE) {
+                                            CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
+                                                IconButton(
+                                                    onClick = { showShareLyricsSheet = true },
+                                                ) {
+                                                    Icon(
+                                                        imageVector = SimpIcons.Share,
+                                                        contentDescription = stringResource(Res.string.share_lyrics),
+                                                        tint = Color.White,
+                                                        modifier = Modifier.size(16.dp),
+                                                    )
+                                                }
                                             }
                                         }
                                         Spacer(modifier = Modifier.width(8.dp))

@@ -1,5 +1,6 @@
 package com.maxrave.simpmusic.ui.component.taste
 
+import com.maxrave.simpmusic.ForkFlags
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -335,21 +336,23 @@ private fun TasteReadingCard(
                     }
                 }
                 Spacer(Modifier.width(4.dp))
-                Button(
-                    onClick = onShare,
-                    enabled = !regenerating,
-                    contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
-                ) {
-                    Icon(
-                        imageVector = SimpIcons.Share,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        text = stringResource(Res.string.share),
-                        color = LocalContentColor.current,
-                    )
+                if (ForkFlags.SHOW_TASTE_SHARE) {
+                    Button(
+                        onClick = onShare,
+                        enabled = !regenerating,
+                        contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
+                    ) {
+                        Icon(
+                            imageVector = SimpIcons.Share,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = stringResource(Res.string.share),
+                            color = LocalContentColor.current,
+                        )
+                    }
                 }
             }
         }

@@ -1,5 +1,6 @@
 package com.maxrave.simpmusic.ui.component
 
+import com.maxrave.simpmusic.ForkFlags
 import androidx.compose.animation.Animatable
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
@@ -458,14 +459,16 @@ fun FullscreenLyricsContent(
 
                         // Share lyrics — only when there are lyrics to share.
                         if (screenDataState.lyricsData != null) {
-                            IconButton(
-                                onClick = { showShareLyricsSheet = true },
-                            ) {
-                                Icon(
-                                    imageVector = SimpIcons.Share,
-                                    contentDescription = stringResource(Res.string.share_lyrics),
-                                    tint = Color.White,
-                                )
+                            if (ForkFlags.SHOW_LYRICS_IMAGE_SHARE) {
+                                IconButton(
+                                    onClick = { showShareLyricsSheet = true },
+                                ) {
+                                    Icon(
+                                        imageVector = SimpIcons.Share,
+                                        contentDescription = stringResource(Res.string.share_lyrics),
+                                        tint = Color.White,
+                                    )
+                                }
                             }
                         }
 

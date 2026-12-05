@@ -1,5 +1,6 @@
 package com.maxrave.simpmusic.ui.screen.library
 
+import com.maxrave.simpmusic.ForkFlags
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.expandHorizontally
@@ -544,7 +545,7 @@ fun LibraryScreen(
                 }
                 // Nothing to recap without the plays — gated exactly as the YouTube chip above
                 // is gated on being logged in.
-                if (type == LibraryChipType.WRAPPED && !localTrackingEnabled) {
+                if (type == LibraryChipType.WRAPPED && (!ForkFlags.SHOW_WRAPPED || !localTrackingEnabled)) { // Fork: Wrapped removed
                     return@forEach
                 }
                 Chip(

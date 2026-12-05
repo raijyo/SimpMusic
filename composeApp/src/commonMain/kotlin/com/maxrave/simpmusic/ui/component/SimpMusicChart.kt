@@ -1,5 +1,6 @@
 package com.maxrave.simpmusic.ui.component
 
+import com.maxrave.simpmusic.ForkFlags
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -25,6 +26,8 @@ fun SimpMusicChartButton(
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
+    // Fork: the chart site belongs to upstream SimpMusic.
+    if (!ForkFlags.SHOW_SIMPMUSIC_CHART) return
     val isDark = LocalIsDarkTheme.current
     // Dark: original warm-black pill (reads as a warm/orange tint on the dark page). Light: a warm
     // cream-orange pill so it doesn't turn into a hard black slab on the white page.

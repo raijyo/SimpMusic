@@ -1,5 +1,6 @@
 package com.maxrave.simpmusic.ui.component
 
+import com.maxrave.simpmusic.ForkFlags
 import androidx.compose.animation.core.withInfiniteAnimationFrameNanos
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -54,7 +55,8 @@ internal fun rememberAnimatedLyricsBackground(): Boolean {
     val dataStoreManager = koinInject<DataStoreManager>()
     val setting by remember(dataStoreManager) { dataStoreManager.getString(ANIMATED_LYRICS_BACKGROUND_KEY) }
         .collectAsStateWithLifecycle(null)
-    return setting == DataStoreManager.TRUE && isLyricsBlurSupported()
+    // Fork: the animated lyrics background is removed, so a value stored earlier no longer turns it on.
+    return ForkFlags.SHOW_LYRICS_BACKGROUND_ANIMATION && setting == DataStoreManager.TRUE && isLyricsBlurSupported()
 }
 
 /**

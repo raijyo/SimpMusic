@@ -1,5 +1,6 @@
 package com.maxrave.simpmusic.ui.screen.home
 
+import com.maxrave.simpmusic.ForkFlags
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.fadeIn
@@ -779,50 +780,53 @@ fun SettingScreen(
                     )
                     // Above every section, and inside item 0 rather than an item of its own, for the
                     // glow reason above.
-                    SettingGroup(
-                        title = stringResource(Res.string.login_sync_section),
-                        modifier = Modifier.onSizeChanged { devicesGroupHeightPx = it.height },
-                    ) {
-                        val syncPeer = librarySyncState.peers.firstOrNull()
-                        SettingItem(
-                            title =
-                                stringResource(
-                                    if (getPlatform() == Platform.Android) Res.string.login_sync_android_title else Res.string.login_sync_desktop_title,
-                                ),
-                            subtitle =
-                                when {
-                                    getPlatform() != Platform.Android -> stringResource(Res.string.login_sync_desktop_description)
-                                    syncPeer != null -> stringResource(Res.string.library_sync_send_logins_paired, syncPeer.name)
-                                    else -> stringResource(Res.string.login_sync_android_description)
-                                },
-                            onClick = { showLoginSyncDialog = true },
-                        )
-                        SettingItem(
-                            title = stringResource(Res.string.library_sync_title),
-                            subtitle =
-                                when {
-                                    librarySyncState.problem == LibrarySyncProblem.WINDOWS_PUBLIC_NETWORK -> {
-                                        stringResource(Res.string.library_sync_windows_public)
-                                    }
+                    // Fork: no sync with the desktop app
+                    if (ForkFlags.SHOW_DEVICE_SYNC) {
+                        SettingGroup(
+                            title = stringResource(Res.string.login_sync_section),
+                            modifier = Modifier.onSizeChanged { devicesGroupHeightPx = it.height },
+                        ) {
+                            val syncPeer = librarySyncState.peers.firstOrNull()
+                            SettingItem(
+                                title =
+                                    stringResource(
+                                        if (getPlatform() == Platform.Android) Res.string.login_sync_android_title else Res.string.login_sync_desktop_title,
+                                    ),
+                                subtitle =
+                                    when {
+                                        getPlatform() != Platform.Android -> stringResource(Res.string.login_sync_desktop_description)
+                                        syncPeer != null -> stringResource(Res.string.library_sync_send_logins_paired, syncPeer.name)
+                                        else -> stringResource(Res.string.login_sync_android_description)
+                                    },
+                                onClick = { showLoginSyncDialog = true },
+                            )
+                            SettingItem(
+                                title = stringResource(Res.string.library_sync_title),
+                                subtitle =
+                                    when {
+                                        librarySyncState.problem == LibrarySyncProblem.WINDOWS_PUBLIC_NETWORK -> {
+                                            stringResource(Res.string.library_sync_windows_public)
+                                        }
 
-                                    syncPeer == null -> {
-                                        stringResource(
-                                            if (getPlatform() == Platform.Android) {
-                                                Res.string.library_sync_not_paired_android
-                                            } else {
-                                                Res.string.library_sync_not_paired_desktop
-                                            },
-                                        )
-                                    }
+                                        syncPeer == null -> {
+                                            stringResource(
+                                                if (getPlatform() == Platform.Android) {
+                                                    Res.string.library_sync_not_paired_android
+                                                } else {
+                                                    Res.string.library_sync_not_paired_desktop
+                                                },
+                                            )
+                                        }
 
-                                    else -> {
-                                        val names = librarySyncState.peers.joinToString { it.name }
-                                        librarySyncState.lastSyncAt?.let { stringResource(Res.string.library_sync_peer_synced, names, syncedAgo(it)) }
-                                            ?: stringResource(Res.string.library_sync_peer_not_synced, names)
-                                    }
-                                },
-                            onClick = { showLibrarySyncDialog = true },
-                        )
+                                        else -> {
+                                            val names = librarySyncState.peers.joinToString { it.name }
+                                            librarySyncState.lastSyncAt?.let { stringResource(Res.string.library_sync_peer_synced, names, syncedAgo(it)) }
+                                                ?: stringResource(Res.string.library_sync_peer_not_synced, names)
+                                        }
+                                    },
+                                onClick = { showLibrarySyncDialog = true },
+                            )
+                        }
                     }
                     SettingGroup(title = stringResource(Res.string.user_interface)) {
                         val themeModeLabels =
@@ -904,44 +908,46 @@ fun SettingScreen(
                                     Triple(AppIconStyle.MINIMALISM_DARK, stringResource(Res.string.app_icon_minimalism_dark), Res.drawable.app_icon_option_minimalism_dark),
                                     Triple(AppIconStyle.PIXEL, stringResource(Res.string.app_icon_pixel), Res.drawable.app_icon_option_pixel),
                                 )
-                            SettingItem(
-                                title = stringResource(Res.string.app_icon_title),
-                                subtitle = appIconOptions.firstOrNull { it.first == current }?.second ?: "",
-                                onClick = {
-                                    viewModel.setAlertData(
-                                        SettingAlertState(
-                                            title = runBlocking { getString(Res.string.app_icon_title) },
-                                            selectOne =
-                                                SettingAlertState.SelectData(
-                                                    listSelect = appIconOptions.map { (it.first == current) to it.second },
-                                                    icons = appIconOptions.map { it.third },
-                                                ),
-                                            confirm =
-                                                runBlocking { getString(Res.string.change) } to { state ->
-                                                    val selected = state.selectOne?.getSelected()
-                                                    appIconOptions.firstOrNull { it.second == selected }?.first?.let { style ->
-                                                        if (style != current) {
-                                                            // The switch closes the app, so ask first, as a language change does.
-                                                            viewModel.setBasicAlertData(
-                                                                SettingBasicAlertState(
-                                                                    title = runBlocking { getString(Res.string.warning) },
-                                                                    message = runBlocking { getString(Res.string.app_icon_close_warning) },
-                                                                    confirm =
-                                                                        runBlocking { getString(Res.string.change) } to {
-                                                                            viewModel.setBasicAlertData(null)
-                                                                            setAppIcon(style)
-                                                                        },
-                                                                    dismiss = runBlocking { getString(Res.string.cancel) },
-                                                                ),
-                                                            )
+                            if (ForkFlags.SHOW_APP_ICON_SWITCH) {
+                                SettingItem(
+                                    title = stringResource(Res.string.app_icon_title),
+                                    subtitle = appIconOptions.firstOrNull { it.first == current }?.second ?: "",
+                                    onClick = {
+                                        viewModel.setAlertData(
+                                            SettingAlertState(
+                                                title = runBlocking { getString(Res.string.app_icon_title) },
+                                                selectOne =
+                                                    SettingAlertState.SelectData(
+                                                        listSelect = appIconOptions.map { (it.first == current) to it.second },
+                                                        icons = appIconOptions.map { it.third },
+                                                    ),
+                                                confirm =
+                                                    runBlocking { getString(Res.string.change) } to { state ->
+                                                        val selected = state.selectOne?.getSelected()
+                                                        appIconOptions.firstOrNull { it.second == selected }?.first?.let { style ->
+                                                            if (style != current) {
+                                                                // The switch closes the app, so ask first, as a language change does.
+                                                                viewModel.setBasicAlertData(
+                                                                    SettingBasicAlertState(
+                                                                        title = runBlocking { getString(Res.string.warning) },
+                                                                        message = runBlocking { getString(Res.string.app_icon_close_warning) },
+                                                                        confirm =
+                                                                            runBlocking { getString(Res.string.change) } to {
+                                                                                viewModel.setBasicAlertData(null)
+                                                                                setAppIcon(style)
+                                                                            },
+                                                                        dismiss = runBlocking { getString(Res.string.cancel) },
+                                                                    ),
+                                                                )
+                                                            }
                                                         }
-                                                    }
-                                                },
-                                            dismiss = runBlocking { getString(Res.string.cancel) },
-                                        ),
-                                    )
-                                },
-                            )
+                                                    },
+                                                dismiss = runBlocking { getString(Res.string.cancel) },
+                                            ),
+                                        )
+                                    },
+                                )
+                            }
                         }
                         // Hidden outright below Android 12 rather than offered with one option: the Apple
                         // Music treatment IS the blur, and Modifier.blur is a documented no-op there, so
@@ -978,24 +984,28 @@ fun SettingScreen(
                             )
                             // Same Android 12 gate as the style above: the background is a blur too, and without
                             // one it would show four turning squares of artwork.
-                            SettingItem(
-                                title = stringResource(Res.string.animated_lyrics_background),
-                                subtitle = stringResource(Res.string.animated_lyrics_background_description),
-                                switch = (animatedLyricsBackground to { viewModel.setAnimatedLyricsBackground(it) }),
-                            )
-                            SettingItem(
-                                title = stringResource(Res.string.lyrics_background_pulse),
-                                subtitle =
-                                    stringResource(
-                                        if (animatedLyricsBackground) {
-                                            Res.string.lyrics_background_pulse_description
-                                        } else {
-                                            Res.string.lyrics_background_pulse_needs_animated
-                                        },
-                                    ),
-                                switch = (lyricsBackgroundPulse to { viewModel.setLyricsBackgroundPulse(it) }),
-                                isEnable = animatedLyricsBackground,
-                            )
+                            if (ForkFlags.SHOW_LYRICS_BACKGROUND_ANIMATION) {
+                                SettingItem(
+                                    title = stringResource(Res.string.animated_lyrics_background),
+                                    subtitle = stringResource(Res.string.animated_lyrics_background_description),
+                                    switch = (animatedLyricsBackground to { viewModel.setAnimatedLyricsBackground(it) }),
+                                )
+                            }
+                            if (ForkFlags.SHOW_LYRICS_BACKGROUND_ANIMATION) {
+                                SettingItem(
+                                    title = stringResource(Res.string.lyrics_background_pulse),
+                                    subtitle =
+                                        stringResource(
+                                            if (animatedLyricsBackground) {
+                                                Res.string.lyrics_background_pulse_description
+                                            } else {
+                                                Res.string.lyrics_background_pulse_needs_animated
+                                            },
+                                        ),
+                                    switch = (lyricsBackgroundPulse to { viewModel.setLyricsBackgroundPulse(it) }),
+                                    isEnable = animatedLyricsBackground,
+                                )
+                            }
                         }
 
                         // Independent of BOTH style settings, and not gated on Android 12: this changes
@@ -1018,64 +1028,66 @@ fun SettingScreen(
                                 RomanizationLanguage.MACEDONIAN to stringResource(Res.string.romanization_macedonian),
                             )
                         val romanizationSelected = RomanizationLanguage.parse(romanizationStored)
-                        SettingItem(
-                            title = stringResource(Res.string.lyrics_romanization),
-                            // Two different jobs for one line. Off, the row has to explain what the
-                            // feature IS — nobody guesses "romanization" from the title alone. On, the only
-                            // question worth answering at a glance is which of the twelve are picked, and
-                            // the explanation has served its purpose.
-                            subtitle =
-                                if (romanizationSelected.isEmpty()) {
-                                    stringResource(Res.string.lyrics_romanization_description)
-                                } else {
-                                    val selectedNames =
-                                        romanizationLabels.filter { it.first in romanizationSelected }.joinToString(", ") { it.second }
-                                    // Japanese is the one language with a dictionary pack to fetch; while
-                                    // that is in flight — or has failed — the row says so, instead of
-                                    // listing Japanese as if it were already live.
-                                    when {
-                                        RomanizationLanguage.JAPANESE !in romanizationSelected -> selectedNames
-                                        japaneseDictionaryState == RomanizationDictionaryState.DOWNLOADING ->
-                                            "$selectedNames — ${stringResource(Res.string.romanization_japanese_dict_downloading)}"
-                                        japaneseDictionaryState == RomanizationDictionaryState.FAILED ->
-                                            "$selectedNames — ${stringResource(Res.string.romanization_japanese_dict_failed)}"
-                                        else -> selectedNames
-                                    }
+                        if (ForkFlags.SHOW_ROMANIZATION) {
+                            SettingItem(
+                                title = stringResource(Res.string.lyrics_romanization),
+                                // Two different jobs for one line. Off, the row has to explain what the
+                                // feature IS — nobody guesses "romanization" from the title alone. On, the only
+                                // question worth answering at a glance is which of the twelve are picked, and
+                                // the explanation has served its purpose.
+                                subtitle =
+                                    if (romanizationSelected.isEmpty()) {
+                                        stringResource(Res.string.lyrics_romanization_description)
+                                    } else {
+                                        val selectedNames =
+                                            romanizationLabels.filter { it.first in romanizationSelected }.joinToString(", ") { it.second }
+                                        // Japanese is the one language with a dictionary pack to fetch; while
+                                        // that is in flight — or has failed — the row says so, instead of
+                                        // listing Japanese as if it were already live.
+                                        when {
+                                            RomanizationLanguage.JAPANESE !in romanizationSelected -> selectedNames
+                                            japaneseDictionaryState == RomanizationDictionaryState.DOWNLOADING ->
+                                                "$selectedNames — ${stringResource(Res.string.romanization_japanese_dict_downloading)}"
+                                            japaneseDictionaryState == RomanizationDictionaryState.FAILED ->
+                                                "$selectedNames — ${stringResource(Res.string.romanization_japanese_dict_failed)}"
+                                            else -> selectedNames
+                                        }
+                                    },
+                                onClick = {
+                                    viewModel.setAlertData(
+                                        SettingAlertState(
+                                            title = runBlocking { getString(Res.string.lyrics_romanization) },
+                                            // NO `message` here, deliberately. The dialog picks its body with
+                                            // an if/else-if chain that tests `message` FIRST, and that branch
+                                            // renders only the text and an optional textField — a multipleSelect
+                                            // passed alongside it is never reached, so the dialog came up with
+                                            // the description and no languages at all.
+                                            multipleSelect =
+                                                SettingAlertState.SelectData(
+                                                    listSelect =
+                                                        romanizationLabels.map { (language, label) ->
+                                                            (language in romanizationSelected) to label
+                                                        },
+                                                ),
+                                            confirm =
+                                                runBlocking { getString(Res.string.save) } to { state ->
+                                                    val chosen = state.multipleSelect?.getListSelected().orEmpty()
+                                                    val languages =
+                                                        romanizationLabels.filter { it.second in chosen }.map { it.first }.toSet()
+                                                    sharedViewModel.setRomanizationLanguages(languages)
+                                                    // Japanese needs its dictionary pack on disk. A no-op when
+                                                    // it is already there (or bundled, as on Desktop) — and the
+                                                    // retry after a FAILED attempt is simply confirming again.
+                                                    if (RomanizationLanguage.JAPANESE in languages) {
+                                                        viewModel.downloadJapaneseDictionaryIfNeeded()
+                                                    }
+                                                },
+                                            dismiss = runBlocking { getString(Res.string.cancel) },
+                                        ),
+                                    )
                                 },
-                            onClick = {
-                                viewModel.setAlertData(
-                                    SettingAlertState(
-                                        title = runBlocking { getString(Res.string.lyrics_romanization) },
-                                        // NO `message` here, deliberately. The dialog picks its body with
-                                        // an if/else-if chain that tests `message` FIRST, and that branch
-                                        // renders only the text and an optional textField — a multipleSelect
-                                        // passed alongside it is never reached, so the dialog came up with
-                                        // the description and no languages at all.
-                                        multipleSelect =
-                                            SettingAlertState.SelectData(
-                                                listSelect =
-                                                    romanizationLabels.map { (language, label) ->
-                                                        (language in romanizationSelected) to label
-                                                    },
-                                            ),
-                                        confirm =
-                                            runBlocking { getString(Res.string.save) } to { state ->
-                                                val chosen = state.multipleSelect?.getListSelected().orEmpty()
-                                                val languages =
-                                                    romanizationLabels.filter { it.second in chosen }.map { it.first }.toSet()
-                                                sharedViewModel.setRomanizationLanguages(languages)
-                                                // Japanese needs its dictionary pack on disk. A no-op when
-                                                // it is already there (or bundled, as on Desktop) — and the
-                                                // retry after a FAILED attempt is simply confirming again.
-                                                if (RomanizationLanguage.JAPANESE in languages) {
-                                                    viewModel.downloadJapaneseDictionaryIfNeeded()
-                                                }
-                                            },
-                                        dismiss = runBlocking { getString(Res.string.cancel) },
-                                    ),
-                                )
-                            },
-                        )
+                            )
+                        }
                         val colorSourceLabels =
                             buildList {
                                 add(DataStoreManager.THEME_COLOR_DEFAULT to stringResource(Res.string.theme_color_default))
@@ -1416,11 +1428,13 @@ fun SettingScreen(
                         switch = (combineLocalAndYouTubeLiked to { viewModel.setCombineLocalAndYouTubeLiked(it) })
                     )
                      */
-                    SettingItem(
-                        title = stringResource(Res.string.proxy),
-                        subtitle = stringResource(Res.string.proxy_description),
-                        switch = (usingProxy to { viewModel.setUsingProxy(it) }),
-                    )
+                    if (ForkFlags.SHOW_PROXY) {
+                        SettingItem(
+                            title = stringResource(Res.string.proxy),
+                            subtitle = stringResource(Res.string.proxy_description),
+                            switch = (usingProxy to { viewModel.setUsingProxy(it) }),
+                        )
+                    }
                     Crossfade(usingProxy) { it ->
                         if (it) {
                             Column {
@@ -2168,122 +2182,128 @@ fun SettingScreen(
                     )
                 }
             }
-            item(key = "spotify") {
-                SettingGroup(title = stringResource(Res.string.spotify)) {
-                    SettingItem(
-                        // The title follows the state: a row that still reads "Log in" while logged in
-                        // gives no clue that tapping it signs you out.
-                        title =
-                            if (spotifyLoggedIn) {
-                                stringResource(Res.string.log_out_from_spotify)
-                            } else {
-                                stringResource(Res.string.log_in_to_spotify)
+            if (ForkFlags.SHOW_SPOTIFY) {
+                item(key = "spotify") {
+                    SettingGroup(title = stringResource(Res.string.spotify)) {
+                        SettingItem(
+                            // The title follows the state: a row that still reads "Log in" while logged in
+                            // gives no clue that tapping it signs you out.
+                            title =
+                                if (spotifyLoggedIn) {
+                                    stringResource(Res.string.log_out_from_spotify)
+                                } else {
+                                    stringResource(Res.string.log_in_to_spotify)
+                                },
+                            subtitle =
+                                if (spotifyLoggedIn) {
+                                    stringResource(Res.string.logged_in)
+                                } else {
+                                    stringResource(Res.string.intro_login_to_spotify)
+                                },
+                            onClick = {
+                                if (spotifyLoggedIn) {
+                                    viewModel.confirmLogOut(
+                                        confirmLabel = runBlocking { getString(Res.string.log_out_from_spotify) },
+                                    ) { viewModel.setSpotifyLogIn(false) }
+                                } else {
+                                    navController.navigate(SpotifyLoginDestination)
+                                }
                             },
-                        subtitle =
-                            if (spotifyLoggedIn) {
-                                stringResource(Res.string.logged_in)
-                            } else {
-                                stringResource(Res.string.intro_login_to_spotify)
-                            },
-                        onClick = {
-                            if (spotifyLoggedIn) {
-                                viewModel.confirmLogOut(
-                                    confirmLabel = runBlocking { getString(Res.string.log_out_from_spotify) },
-                                ) { viewModel.setSpotifyLogIn(false) }
-                            } else {
-                                navController.navigate(SpotifyLoginDestination)
-                            }
-                        },
-                    )
-                    SettingItem(
-                        title = stringResource(Res.string.enable_spotify_lyrics),
-                        subtitle = stringResource(Res.string.spotify_lyrícs_info),
-                        switch = (spotifyLyrics to { viewModel.setSpotifyLyrics(it) }),
-                        isEnable = spotifyLoggedIn,
-                    )
-                    SettingItem(
-                        title = stringResource(Res.string.enable_canvas),
-                        subtitle = stringResource(Res.string.canvas_info),
-                        switch = (spotifyCanvas to { viewModel.setSpotifyCanvas(it) }),
-                        isEnable = spotifyLoggedIn,
-                    )
-                    // Sits with the canvas because it replaces it, but carries no isEnable: the two
-                    // rows above need a Spotify session and this one needs no account at all, so
-                    // gating it on spotifyLoggedIn would lock it away from the users it works for.
-                    SettingItem(
-                        title = stringResource(Res.string.enable_animated_artwork),
-                        subtitle = stringResource(Res.string.animated_artwork_info),
-                        switch = (amAnimatedArtwork to { viewModel.setAMAnimatedArtwork(it) }),
-                    )
+                        )
+                        SettingItem(
+                            title = stringResource(Res.string.enable_spotify_lyrics),
+                            subtitle = stringResource(Res.string.spotify_lyrícs_info),
+                            switch = (spotifyLyrics to { viewModel.setSpotifyLyrics(it) }),
+                            isEnable = spotifyLoggedIn,
+                        )
+                        SettingItem(
+                            title = stringResource(Res.string.enable_canvas),
+                            subtitle = stringResource(Res.string.canvas_info),
+                            switch = (spotifyCanvas to { viewModel.setSpotifyCanvas(it) }),
+                            isEnable = spotifyLoggedIn,
+                        )
+                        // Sits with the canvas because it replaces it, but carries no isEnable: the two
+                        // rows above need a Spotify session and this one needs no account at all, so
+                        // gating it on spotifyLoggedIn would lock it away from the users it works for.
+                        SettingItem(
+                            title = stringResource(Res.string.enable_animated_artwork),
+                            subtitle = stringResource(Res.string.animated_artwork_info),
+                            switch = (amAnimatedArtwork to { viewModel.setAMAnimatedArtwork(it) }),
+                        )
+                    }
                 }
             }
-            item(key = "discord") {
-                SettingGroup(title = stringResource(Res.string.discord_integration)) {
-                    SettingItem(
-                        title =
-                            if (discordLoggedIn) {
-                                stringResource(Res.string.log_out_from_discord)
-                            } else {
-                                stringResource(Res.string.log_in_to_discord)
+            if (ForkFlags.SHOW_DISCORD) {
+                item(key = "discord") {
+                    SettingGroup(title = stringResource(Res.string.discord_integration)) {
+                        SettingItem(
+                            title =
+                                if (discordLoggedIn) {
+                                    stringResource(Res.string.log_out_from_discord)
+                                } else {
+                                    stringResource(Res.string.log_in_to_discord)
+                                },
+                            subtitle =
+                                if (discordLoggedIn) {
+                                    stringResource(Res.string.logged_in)
+                                } else {
+                                    stringResource(Res.string.intro_login_to_discord)
+                                },
+                            onClick = {
+                                if (discordLoggedIn) {
+                                    viewModel.confirmLogOut(
+                                        confirmLabel = runBlocking { getString(Res.string.log_out_from_discord) },
+                                    ) { viewModel.logOutDiscord() }
+                                } else {
+                                    navController.navigate(DiscordLoginDestination)
+                                }
                             },
-                        subtitle =
-                            if (discordLoggedIn) {
-                                stringResource(Res.string.logged_in)
-                            } else {
-                                stringResource(Res.string.intro_login_to_discord)
-                            },
-                        onClick = {
-                            if (discordLoggedIn) {
-                                viewModel.confirmLogOut(
-                                    confirmLabel = runBlocking { getString(Res.string.log_out_from_discord) },
-                                ) { viewModel.logOutDiscord() }
-                            } else {
-                                navController.navigate(DiscordLoginDestination)
-                            }
-                        },
-                    )
-                    SettingItem(
-                        title = stringResource(Res.string.enable_rich_presence),
-                        subtitle = stringResource(Res.string.rich_presence_info),
-                        switch = (richPresenceEnabled to { viewModel.setDiscordRichPresenceEnabled(it) }),
-                        isEnable = discordLoggedIn,
-                    )
+                        )
+                        SettingItem(
+                            title = stringResource(Res.string.enable_rich_presence),
+                            subtitle = stringResource(Res.string.rich_presence_info),
+                            switch = (richPresenceEnabled to { viewModel.setDiscordRichPresenceEnabled(it) }),
+                            isEnable = discordLoggedIn,
+                        )
+                    }
                 }
             }
             // Hidden entirely when the build carries no Last.fm credentials — a FOSS build, or a full
             // build whose local.properties has no key.
             if (viewModel.lastfmAvailable) {
-                item(key = "lastfm") {
-                    SettingGroup(title = stringResource(Res.string.lastfm_integration)) {
-                        SettingItem(
-                            title =
-                                if (lastfmLoggedIn) {
-                                    stringResource(Res.string.log_out_from_lastfm)
-                                } else {
-                                    stringResource(Res.string.log_in_to_lastfm)
+                if (ForkFlags.SHOW_LASTFM) {
+                    item(key = "lastfm") {
+                        SettingGroup(title = stringResource(Res.string.lastfm_integration)) {
+                            SettingItem(
+                                title =
+                                    if (lastfmLoggedIn) {
+                                        stringResource(Res.string.log_out_from_lastfm)
+                                    } else {
+                                        stringResource(Res.string.log_in_to_lastfm)
+                                    },
+                                subtitle =
+                                    if (lastfmLoggedIn) {
+                                        stringResource(Res.string.logged_in_as, lastfmUsername)
+                                    } else {
+                                        stringResource(Res.string.intro_login_to_lastfm)
+                                    },
+                                onClick = {
+                                    if (lastfmLoggedIn) {
+                                        viewModel.confirmLogOut(
+                                            confirmLabel = runBlocking { getString(Res.string.log_out_from_lastfm) },
+                                        ) { viewModel.logOutLastfm() }
+                                    } else {
+                                        navController.navigate(LastfmLoginDestination)
+                                    }
                                 },
-                            subtitle =
-                                if (lastfmLoggedIn) {
-                                    stringResource(Res.string.logged_in_as, lastfmUsername)
-                                } else {
-                                    stringResource(Res.string.intro_login_to_lastfm)
-                                },
-                            onClick = {
-                                if (lastfmLoggedIn) {
-                                    viewModel.confirmLogOut(
-                                        confirmLabel = runBlocking { getString(Res.string.log_out_from_lastfm) },
-                                    ) { viewModel.logOutLastfm() }
-                                } else {
-                                    navController.navigate(LastfmLoginDestination)
-                                }
-                            },
-                        )
-                        SettingItem(
-                            title = stringResource(Res.string.enable_scrobbling),
-                            subtitle = stringResource(Res.string.scrobbling_info),
-                            switch = (lastfmScrobbleEnabled to { viewModel.setLastfmScrobbleEnabled(it) }),
-                            isEnable = lastfmLoggedIn,
-                        )
+                            )
+                            SettingItem(
+                                title = stringResource(Res.string.enable_scrobbling),
+                                subtitle = stringResource(Res.string.scrobbling_info),
+                                switch = (lastfmScrobbleEnabled to { viewModel.setLastfmScrobbleEnabled(it) }),
+                                isEnable = lastfmLoggedIn,
+                            )
+                        }
                     }
                 }
             }
@@ -2416,23 +2436,25 @@ fun SettingScreen(
                                 )
                             },
                         )
-                        SettingItem(
-                            title = stringResource(Res.string.spotify_canvas_cache),
-                            subtitle = "${canvasCache.bytesToMB()} MB",
-                            onClick = {
-                                viewModel.setBasicAlertData(
-                                    SettingBasicAlertState(
-                                        title = runBlocking { getString(Res.string.clear_canvas_cache) },
-                                        message = null,
-                                        confirm =
-                                            runBlocking { getString(Res.string.clear) } to {
-                                                viewModel.clearCanvasCache()
-                                            },
-                                        dismiss = runBlocking { getString(Res.string.cancel) },
-                                    ),
-                                )
-                            },
-                        )
+                        if (ForkFlags.SHOW_SPOTIFY) {
+                            SettingItem(
+                                title = stringResource(Res.string.spotify_canvas_cache),
+                                subtitle = "${canvasCache.bytesToMB()} MB",
+                                onClick = {
+                                    viewModel.setBasicAlertData(
+                                        SettingBasicAlertState(
+                                            title = runBlocking { getString(Res.string.clear_canvas_cache) },
+                                            message = null,
+                                            confirm =
+                                                runBlocking { getString(Res.string.clear) } to {
+                                                    viewModel.clearCanvasCache()
+                                                },
+                                            dismiss = runBlocking { getString(Res.string.cancel) },
+                                        ),
+                                    )
+                                },
+                            )
+                        }
                         SettingItem(
                             title = stringResource(Res.string.limit_player_cache),
                             subtitle = LIMIT_CACHE_SIZE.getItemFromData(limitPlayerCache).toString(),
@@ -2825,15 +2847,17 @@ fun SettingScreen(
                             }
                         },
                     )
-                    SettingItem(
-                        title = stringResource(Res.string.import_data),
-                        subtitle = stringResource(Res.string.import_playlists_from_other_apps),
-                        onClick = {
-                            coroutineScope.launch {
-                                importLauncher.launch()
-                            }
-                        },
-                    )
+                    if (ForkFlags.SHOW_PLAYLIST_IMPORT) {
+                        SettingItem(
+                            title = stringResource(Res.string.import_data),
+                            subtitle = stringResource(Res.string.import_playlists_from_other_apps),
+                            onClick = {
+                                coroutineScope.launch {
+                                    importLauncher.launch()
+                                }
+                            },
+                        )
+                    }
                 }
             }
             item(key = "about_us") {

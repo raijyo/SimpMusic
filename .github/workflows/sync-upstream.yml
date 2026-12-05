@@ -1,0 +1,100 @@
+# Raijyo Music: weekly merge of upstream SimpMusic into dev, then build and release.
+#
+# Runs an hour after raijyo/core's own "Sync upstream core", which merges the core commit upstream pins
+# into raijyo/core fix/network-retry. Here that branch's head becomes our `core` pointer, provided it
+# already contains upstream's pin; if it does not (core sync failed or is late), this stops and says so.
+#
+# Features this fork removed stay removed: they are switched off at their entry points (ForkFlags.kt
+# and the "Fork:" comments), and upstream changes inside them merge in without being shown.
+name: Sync upstream
+
+on:
+  schedule:
+    # Sunday 04:13 JST
+    - cron: '13 19 * * 6'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.merge.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: dev
+          fetch-depth: 0
+
+      - name: Merge upstream dev
+        id: merge
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote add upstream https://github.com/maxrave-dev/SimpMusic.git
+          git fetch upstream dev
+          if git merge-base --is-ancestor upstream/dev HEAD; then
+            echo "Already up to date."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          git merge --no-ff --no-commit upstream/dev || true
+
+          # Upstream's own workflows were removed here on purpose (they need upstream's secrets).
+          for f in $(git diff --name-only --diff-filter=U -- .github/workflows); do
+            case "$f" in
+              .github/workflows/build-debug.yml|.github/workflows/sync-upstream.yml) ;;
+              *) git rm -q --force "$f" ;;
+            esac
+          done
+          for f in $(git diff --cached --name-only --diff-filter=A -- .github/workflows); do
+            case "$f" in
+              .github/workflows/build-debug.yml|.github/workflows/sync-upstream.yml) ;;
+              *) git rm -q --force "$f" ;;
+            esac
+          done
+
+          # core: take raijyo/core fix/network-retry, which must already contain upstream's pin.
+          pin=$(git rev-parse upstream/dev:core)
+          git fetch --depth=200 https://github.com/raijyo/core.git fix/network-retry
+          ours=$(git rev-parse FETCH_HEAD)
+          git fetch https://github.com/maxrave-dev/core.git "$pin" || true
+          if ! git merge-base --is-ancestor "$pin" "$ours"; then
+            echo "raijyo/core fix/network-retry ($ours) does not contain upstream's core $pin yet." | tee problem.txt
+            exit 1
+          fi
+          git update-index --cacheinfo "160000,$ours,core"
+
+          git diff --name-only --diff-filter=U > conflicts.txt
+          if [ -s conflicts.txt ]; then
+            echo "Merge conflicts:" | tee problem.txt
+            sed 's/^/- /' conflicts.txt | tee -a problem.txt
+            exit 1
+          fi
+
+          git commit -q -m "Merge upstream SimpMusic $(git rev-parse --short upstream/dev)"
+          git push origin HEAD:dev
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Report a problem
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          {
+            echo "This week's upstream merge stopped before releasing."
+            echo
+            cat problem.txt 2>/dev/null || echo "See the workflow log: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          } > body.md
+          gh issue create --repo "${{ github.repository }}" --title "Upstream sync needs attention" --body-file body.md || echo "Issues are off for this repository; the failed run itself is the notice."
+
+  build:
+    needs: sync
+    if: needs.sync.outputs.changed == 'true'
+    uses: ./.github/workflows/build-debug.yml
+    with:
+      ref: dev

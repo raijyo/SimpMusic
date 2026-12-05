@@ -1,5 +1,6 @@
 package com.maxrave.simpmusic.ui.component
 
+import com.maxrave.simpmusic.ForkFlags
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -30,6 +31,8 @@ import org.koin.compose.koinInject
  */
 @Composable
 fun ListenTogetherIconButton(onClick: () -> Unit) {
+    // Fork: Listen Together is removed.
+    if (!ForkFlags.SHOW_LISTEN_TOGETHER) return
     val repository = koinInject<ListenTogetherRepository>()
     val room by repository.room.collectAsStateWithLifecycle()
 
