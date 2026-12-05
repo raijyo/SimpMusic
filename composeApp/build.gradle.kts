@@ -837,9 +837,11 @@ buildkonfig {
     packageName = "com.maxrave.simpmusic"
     exposeObjectWithName = "BuildKonfig"
     defaultConfigs {
+        // Fork: same "<version>.<build number>" as androidApp, so the update check compares like with like
+        val buildNumber = project.findProperty("buildNumber") as String?
         val versionName =
             libs.versions.version.name
-                .get()
+                .get() + (buildNumber?.let { ".$it" } ?: "")
         val versionCode =
             libs.versions.version.code
                 .get()
