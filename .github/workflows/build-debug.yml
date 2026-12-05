@@ -70,6 +70,6 @@ jobs:
           gh release create "$tag" SimpMusicDev-arm64.apk \
             --repo "${{ github.repository }}" \
             --target "$(git rev-parse HEAD)" \
-            --title "SimpMusic Dev $tag" \
+            --title "Raijyo Music $tag" \
             --notes-file notes.txt \
             --latest
