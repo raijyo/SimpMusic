@@ -149,6 +149,8 @@ internal fun ShareLyricsCard(
     }
 }
 
+private const val SHARE_SIGNATURE_DISABLED = true
+
 /**
  * Whose app made the card — the last thing on every share card, lyrics and taste alike.
  *
@@ -162,6 +164,8 @@ internal fun ShareCardSignature(
     content: Color,
     background: Color,
 ) {
+    // Fork: shared images carry no app logo or name.
+    if (SHARE_SIGNATURE_DISABLED) return
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(
             modifier = Modifier.size(14.dp).clip(CircleShape).background(content),

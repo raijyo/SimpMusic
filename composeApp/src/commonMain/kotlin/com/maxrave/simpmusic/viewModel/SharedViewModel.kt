@@ -135,6 +135,8 @@ import kotlin.time.Duration.Companion.days
 // so the ask comes back after an update - same policy as OPEN_APP_TIME.
 const val FOOTGUNS_STAR_KEY = "footguns_starred"
 
+private const val OFFICIAL_BUILD_CHECK_DISABLED = true
+
 @OptIn(ExperimentalCoroutinesApi::class)
 class SharedViewModel(
     private val dataStoreManager: DataStoreManager,
@@ -1368,6 +1370,9 @@ class SharedViewModel(
         packageName: String,
         signingCerts: List<String>,
     ) {
+        // Fork: never compares against the upstream package name or signing keys, so a release
+        // build of this fork is not locked behind the "unofficial build" screen.
+        if (OFFICIAL_BUILD_CHECK_DISABLED) return
         if (packageName !in Config.OFFICIAL_PACKAGE_NAMES) {
             _isOfficialBuild.value = false
             return
