@@ -119,6 +119,7 @@ import com.maxrave.simpmusic.utils.isAppLinkAvailable
 import com.maxrave.simpmusic.utils.libraryTabOf
 import com.maxrave.simpmusic.utils.normalizedRoomCode
 import com.maxrave.simpmusic.viewModel.SharedViewModel
+import com.maxrave.domain.data.model.streams.YouTubeWatchEndpoint
 import com.mikepenz.markdown.m3.Markdown
 import com.mikepenz.markdown.m3.markdownTypography
 import dev.chrisbanes.haze.hazeSource
@@ -308,6 +309,7 @@ fun App(
 
                     "playlist" -> {
                         data.getQueryParameter("list")?.let { playlistId ->
+                            playSharedListIfAsked(viewModel, data.getQueryParameter("autoplay"), playlistId)
                             if (playlistId.startsWith("OLAK5uy_")) {
                                 navController.navigate(AlbumDestination(browseId = playlistId))
                             } else if (playlistId.startsWith("VL")) {
@@ -422,6 +424,7 @@ fun App(
                             .getQueryParameter("list")
                             ?.let { playlistId ->
                                 viewModel.setIntent(null)
+                                playSharedListIfAsked(viewModel, data.getQueryParameter("autoplay"), playlistId)
                                 if (playlistId.startsWith("OLAK5uy_")) {
                                     navController.navigate(
                                         AlbumDestination(
@@ -1159,4 +1162,21 @@ fun App(
             },
         )
     }
+}
+
+/**
+ * raijyo: a shared album or playlist link carrying `autoplay=1`
+ * (e.g. https://music.youtube.com/playlist?list=OLAK5uy_…&autoplay=1) also starts playing it from
+ * the top, so an automation app (Taskar) can open an album and have it play. Without the
+ * parameter the link only opens the page, as before.
+ */
+private fun playSharedListIfAsked(
+    viewModel: SharedViewModel,
+    autoplay: String?,
+    playlistId: String,
+) {
+    if (autoplay != "1" && autoplay?.lowercase() != "true") return
+    val id = playlistId.removePrefix("VL")
+    Logger.i("MainActivity", "Shared link autoplay: $id")
+    viewModel.playFromEndpoint(YouTubeWatchEndpoint(playlistId = id), "")
 }
