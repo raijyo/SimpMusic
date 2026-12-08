@@ -234,6 +234,8 @@ fun runDesktopApp(args: Array<String> = emptyArray()) {
     changeLanguageNative(language)
 
     VersionManager.initialize()
+    // Marks where each run starts in the log, so every line can be tied to the build that wrote it.
+    Logger.i("App", "Started SimpMusic ${VersionManager.getVersionName()}")
     configLastfm(BuildKonfig.lastfmApiKey, BuildKonfig.lastfmSecret)
     if (BuildKonfig.sentryDsn.isNotEmpty()) {
         val installationId = machineId()
