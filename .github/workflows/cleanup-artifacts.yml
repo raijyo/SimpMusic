@@ -1,0 +1,40 @@
+# 古い成果物（artifacts）を消して Actions の保存容量を空ける。
+# APK の配布は Releases なので、artifacts は消してよい。Releases とタグには触らない。
+name: cleanup-artifacts
+
+on:
+  push:
+    paths:
+      - .github/workflows/cleanup-artifacts.yml
+  schedule:
+    - cron: "0 18 * * 0" # 毎週月曜 3:00 (JST)
+  workflow_dispatch:
+
+permissions:
+  actions: write
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 1日より古い artifacts を消す
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          cutoff=$(date -u -d '1 day ago' +%Y-%m-%dT%H:%M:%SZ)
+          page=1
+          ids=""
+          while :; do
+            got=$(gh api "repos/$REPO/actions/artifacts?per_page=100&page=$page" \
+              --jq ".artifacts[] | select(.created_at < \"$cutoff\") | .id")
+            count=$(gh api "repos/$REPO/actions/artifacts?per_page=100&page=$page" --jq '.artifacts | length')
+            ids="$ids $got"
+            [ "$count" -lt 100 ] && break
+            page=$((page + 1))
+          done
+          n=0
+          for id in $ids; do
+            gh api -X DELETE "repos/$REPO/actions/artifacts/$id" && n=$((n + 1))
+          done
+          echo "消した artifacts: $n 件"
