@@ -4,8 +4,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-since=$(sed -n 's/^- 確認済みの本家コミット: `\([0-9a-f]*\)`.*/\1/p' fork/UPSTREAM.md)
-[ -n "$since" ] || { echo "No reviewed commit in fork/UPSTREAM.md" >&2; exit 1; }
+since=$(sed -n 's/^- 取り込み済みの本家コミット: `\([0-9a-f]*\)`.*/\1/p' fork/UPSTREAM.md)
+[ -n "$since" ] || { echo "No merged commit in fork/UPSTREAM.md" >&2; exit 1; }
 
 git fetch -q --no-tags https://github.com/maxrave-dev/SimpMusic.git dev
 head=$(git rev-parse FETCH_HEAD)

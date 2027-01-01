@@ -200,11 +200,19 @@ dependencies {
 
     implementation(projects.composeApp)
     implementation(projects.data)
+    // The blog feed check goes through the app's network settings (getEngine).
+    implementation(projects.ktorExt)
 
     if (isFullBuild) {
         implementation(projects.crashlytics)
     } else {
         implementation(projects.crashlyticsEmpty)
+    }
+    // The Wear OS app: Google's Data Layer, so Full builds only.
+    if (isFullBuild) {
+        implementation(projects.watchLink)
+    } else {
+        implementation(projects.watchLinkEmpty)
     }
 }
 

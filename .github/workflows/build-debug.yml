@@ -6,6 +6,11 @@ on:
     branches: [ dev, main ]
     paths-ignore:
       - '**.md'
+  # Builds only, no release: shows that a merge of upstream compiles before it reaches dev
+  pull_request:
+    branches: [ dev ]
+    paths-ignore:
+      - '**.md'
 
 # Needed to publish the release the app checks for updates
 permissions:
@@ -54,6 +59,7 @@ jobs:
 
       # The app reads releases/latest of this repo and downloads SimpMusicDev-arm64.apk from it
       - name: Publish release
+        if: github.event_name != 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

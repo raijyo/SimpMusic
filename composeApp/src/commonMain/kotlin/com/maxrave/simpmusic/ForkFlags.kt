@@ -22,6 +22,13 @@ internal object ForkFlags {
     const val SHOW_APP_ICON_SWITCH = false
     const val SHOW_LYRICS_BACKGROUND_ANIMATION = false
     const val SHOW_ROMANIZATION = false
+    const val SHOW_SEND_BACK_TO_GOOGLE = false
+
+    /** Contributing lyrics (and the name and email sent with them) to upstream's lyrics database. */
+    const val SHOW_COMMUNITY_LYRICS = false
+
+    /** Upstream's Discord, issue tracker, blog, author, donation and update-channel rows. */
+    const val SHOW_UPSTREAM_LINKS = false
     const val SHOW_LYRICS_IMAGE_SHARE = false
     const val SHOW_TASTE_SHARE = false
 }

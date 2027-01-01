@@ -1,14 +1,38 @@
+/*
+ * SimpMusic - https://github.com/maxrave-dev/SimpMusic
+ * Copyright (C) 2023-present maxrave-dev and contributors
+ *
+ * Licensed under the GNU General Public License v3.0 with additional terms
+ * under section 7 (see the LICENSE file). In short:
+ * - Do not use this code in closed-source or non-GPL software. Any software
+ *   that includes it and is distributed must be released, with its full
+ *   source code, under the GPL v3.
+ * - Keep this notice intact and show "Based on SimpMusic by maxrave-dev"
+ *   in the app's About or Credits screen.
+ * - Give modified versions a different name, application ID and icon, and do
+ *   not use the SimpMusic name or logo.
+ * - Do not use this code to train, fine-tune or evaluate AI models.
+ *
+ * Violations will be reported, including DMCA takedown notices to the
+ * hosting service or app store.
+ */
+
 package com.maxrave.simpmusic.ui.component
 
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -21,9 +45,20 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.maxrave.domain.mediaservice.handler.MediaPlayerHandler
+import com.maxrave.domain.mediaservice.player.MUSIC_BANDS
+import com.maxrave.domain.mediaservice.player.MUSIC_LEVELS_PER_SECOND
+import com.maxrave.domain.mediaservice.player.MediaPlayerInterface
+import com.maxrave.simpmusic.ui.screen.player.content.applemusic.rememberSweepPlayhead
+import com.maxrave.simpmusic.viewModel.SharedViewModel
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.exp
 import kotlin.math.sin
+import org.koin.compose.koinInject
 
 /**
  * The two looping indicators that used to be Lottie files.
@@ -115,6 +150,97 @@ private fun audioBarHeight(
     val index = position.toInt().coerceAtMost(steps - 1)
     return lerpSmooth(position - index, heights[index], heights[index + 1])
 }
+
+// ---------------------------------------------------------------------------------------------
+// The song playing, by its own sound
+// ---------------------------------------------------------------------------------------------
+
+/**
+ * A wave of bars that goes up and down with the sound of [videoId] as it plays, from its bass to its treble
+ * ([com.maxrave.domain.mediaservice.player.MediaPlayerInterface.musicLevels]), and each shrinks to a dot
+ * where it stands while the song rests, or is not measured there. Beside a live stream they sway by themselves.
+ */
+@Composable
+fun SoundBars(
+    videoId: String,
+    isPlaying: Boolean,
+    color: Color,
+    modifier: Modifier = Modifier,
+) {
+    val sound = rememberSongSound(videoId, isPlaying)
+    val up by animateFloatAsState(if (isPlaying) 1f else 0f, tween(250))
+    Canvas(modifier.size(SOUND_WIDTH, SOUND_HEIGHT)) {
+        val heights = sound.heights(isShown = up > 0f)
+        val width = SOUND_BAR.toPx()
+        repeat(MUSIC_BANDS) { band ->
+            val height = width + (size.height - width) * heights[band] * up
+            val left = (size.width - width) / (MUSIC_BANDS - 1) * band
+            drawRoundRect(
+                color = color,
+                topLeft = Offset(left, (size.height - height) / 2f),
+                size = Size(width, height),
+                cornerRadius = CornerRadius(width / 2f),
+            )
+        }
+    }
+}
+
+/** What the song playing sounds like at the moment it is asked, which is as a frame is drawn. */
+internal class SongSound(
+    private val player: MediaPlayerInterface,
+    private val videoId: String,
+    private val playhead: State<Long>,
+    private val isLive: State<Boolean>,
+) {
+    private val shown = FloatArray(MUSIC_BANDS)
+    private var drawnAt = 0L
+
+    /** Whether anything can be told of this moment. A live stream is measured nowhere, and sways by itself. */
+    val isHeard: Boolean get() = isLive.value || player.musicLevels(videoId, playhead.value) != null
+
+    /** How high each bar stands, from 0 to 1: up with the sound at once, and down again a little after it. */
+    fun heights(isShown: Boolean = true): FloatArray {
+        val position = playhead.value
+        // The levels come in steps; between two of them the bars are on their way.
+        val step = 1_000L / MUSIC_LEVELS_PER_SECOND
+        val from = if (isShown) player.musicLevels(videoId, position) else null
+        val to = if (from != null) player.musicLevels(videoId, position + step) ?: from else null
+        val share = (position % step).toFloat() / step
+        val fall = exp(-abs(position - drawnAt) / SOUND_FALL_MS)
+        drawnAt = position
+        repeat(MUSIC_BANDS) { band ->
+            val level =
+                if (from != null && to != null) {
+                    from[band] + (to[band] - from[band]) * share
+                } else if (!isLive.value) {
+                    0f
+                } else {
+                    0.5f + 0.4f * sin((position / 1_000f * SWAY_HZ[band] + band * 0.37f) * 2f * PI.toFloat())
+                }
+            shown[band] = maxOf(level, shown[band] * fall).coerceIn(0f, 1f)
+        }
+        return shown
+    }
+}
+
+/** Follows the player from frame to frame while [isPlaying], so only for as long as it is drawn. */
+@Composable
+internal fun rememberSongSound(
+    videoId: String,
+    isPlaying: Boolean,
+): SongSound {
+    val player = koinInject<MediaPlayerHandler>().player
+    val timeline by koinInject<SharedViewModel>().timeline.collectAsStateWithLifecycle()
+    val playhead = rememberSweepPlayhead(timeline.current, running = isPlaying)
+    val isLive = rememberUpdatedState(timeline.isLive)
+    return remember(player, videoId) { SongSound(player, videoId, playhead, isLive) }
+}
+
+private val SOUND_WIDTH = 20.dp
+private val SOUND_HEIGHT = 18.dp
+private val SOUND_BAR = 2.4.dp
+private const val SOUND_FALL_MS = 140f
+private val SWAY_HZ = floatArrayOf(1.3f, 1.9f, 1.1f, 2.3f, 1.6f)
 
 // ---------------------------------------------------------------------------------------------
 // Downloading — from files/downloading_animation.json
