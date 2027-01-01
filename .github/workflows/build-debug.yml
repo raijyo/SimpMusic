@@ -2,14 +2,13 @@ name: Build debug APK
 
 on:
   workflow_dispatch:
-  # Called by sync-upstream.yml after it merges upstream (a push made with GITHUB_TOKEN triggers nothing)
-  workflow_call:
-    inputs:
-      ref:
-        type: string
-        required: true
   push:
     branches: [ dev, main ]
+    paths-ignore:
+      - '**.md'
+  # Builds only, no release: shows that a merge of upstream compiles before it reaches dev
+  pull_request:
+    branches: [ dev ]
     paths-ignore:
       - '**.md'
 
@@ -23,7 +22,6 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
-          ref: ${{ inputs.ref || github.ref }}
           submodules: 'recursive'
           # Full history: the build number is the commit count, which only grows
           fetch-depth: 0
@@ -61,6 +59,7 @@ jobs:
 
       # The app reads releases/latest of this repo and downloads SimpMusicDev-arm64.apk from it
       - name: Publish release
+        if: github.event_name != 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

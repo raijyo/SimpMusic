@@ -1,3 +1,22 @@
+/*
+ * SimpMusic - https://github.com/maxrave-dev/SimpMusic
+ * Copyright (C) 2023-present maxrave-dev and contributors
+ *
+ * Licensed under the GNU General Public License v3.0 with additional terms
+ * under section 7 (see the LICENSE file). In short:
+ * - Do not use this code in closed-source or non-GPL software. Any software
+ *   that includes it and is distributed must be released, with its full
+ *   source code, under the GPL v3.
+ * - Keep this notice intact and show "Based on SimpMusic by maxrave-dev"
+ *   in the app's About or Credits screen.
+ * - Give modified versions a different name, application ID and icon, and do
+ *   not use the SimpMusic name or logo.
+ * - Do not use this code to train, fine-tune or evaluate AI models.
+ *
+ * Violations will be reported, including DMCA takedown notices to the
+ * hosting service or app store.
+ */
+
 package com.maxrave.simpmusic.ui.screen.player.content
 
 import androidx.compose.animation.core.Animatable
@@ -5,6 +24,7 @@ import androidx.compose.animation.core.AnimationVector4D
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.State
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -129,8 +149,14 @@ class NowPlayingContentState(
     val endColor: Animatable<Color, AnimationVector4D>,
     val spotShadowColor: Color,
     val gradientOffset: GradientOffset,
-    val sliderTrackColor: Color,
+    /** The colour of the light in the "Crossfading" label, from the cover. */
+    val crossfadeLight: State<Color>,
+    /** The covers of the crossfade that is running, or of the last one. */
+    val outgoingCover: String?,
+    val incomingCover: String?,
     val sliderValue: Float,
+    /** Draws the bar from the outgoing song's length to this one's: a slider shows `sliderHandover.shown(sliderValue / 100f)`. */
+    val sliderHandover: SliderHandover,
     val currentLyricLineIndex: Int,
     val showControlLayout: Boolean,
     val controlLayoutAlpha: Float,
@@ -158,6 +184,8 @@ class NowPlayingContentState(
      * at startup is still being rebuilt: the same id the comments sheet uses.
      */
     val videoId: String? = null,
+    /** Whether Settings has the agent on, and so its button stands beside Comments. */
+    val hasAgent: Boolean = false,
 )
 
 /**
@@ -167,7 +195,6 @@ class NowPlayingContentState(
 @Stable
 class NowPlayingContentActions(
     val onUIEvent: (UIEvent) -> Unit,
-    val onSeekToQueueIndex: (Int) -> Unit,
     val onArtworkBitmap: (ImageBitmap) -> Unit,
     val onSliderChange: (Float) -> Unit,
     val onSliderChangeFinished: () -> Unit,
@@ -183,6 +210,8 @@ class NowPlayingContentActions(
     val onShowComments: () -> Unit,
     /** Opens the comments sheet with [draft] already in its box (the SoundCloud style's emoji). */
     val onWriteComment: (draft: String) -> Unit,
+    /** Opens the agent's chat about the song that plays. */
+    val onShowAgent: () -> Unit,
     val onShowFullscreenLyrics: () -> Unit,
     val onShowVoteDialog: () -> Unit,
     /** Writes the lyrics timing offset — the same value Settings › Lyrics edits. */
@@ -190,10 +219,5 @@ class NowPlayingContentActions(
     val onEnterFullscreenVideo: () -> Unit,
     val onDismiss: () -> Unit,
     val onToolbarVisibilityChange: (Boolean) -> Unit,
-    /** Reorders the queue. `from`/`to` are absolute indices into [NowPlayingContentState.artworkQueue]. */
-    val onMoveQueueItem: (from: Int, to: Int) -> Unit,
-    /** Removes one queue entry. `index` is an absolute index into [NowPlayingContentState.artworkQueue]. */
-    val onRemoveQueueItem: (index: Int) -> Unit,
-    /** Opens the full song sheet for one queue entry; `index` is absolute, as above. */
-    val onQueueItemMore: (index: Int, track: Track) -> Unit,
+    val onQueueItemMore: (Track) -> Unit,
 )
