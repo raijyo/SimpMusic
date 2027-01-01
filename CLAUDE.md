@@ -1252,6 +1252,8 @@ if (getPlatform() == Platform.Android) {
   - The "play music" branch fails the future on purpose: a success makes Media3 apply its empty list over the queue being resumed.
   - Each request logs `Voice request: …` under the tag `AndroidAuto`. Google's docs let the assistant send a prepare before the play; both land here, so a song that starts twice shows up as two such lines.
 
+- **Fork (Raijyo Music): upstream features are picked, not synced (2027-01-01)**: the weekly `sync-upstream.yml`, which merged all of upstream `dev` and released it, is gone, and so is its twin in raijyo/core. `fork/UPSTREAM.md` lists what upstream added, each with a status the owner decides, and holds the steps and licence terms for bringing the chosen ones in; `fork/upstream-changes.sh` prints what is new since the last review. Merge upstream only through a PR, with every feature not marked 採用 hidden behind `ForkFlags`.
+
 ## 🔄 CLAUDE.md Auto-Update Rule (MANDATORY)
 
 After completing any of the following types of changes, the AI agent **MUST** update this CLAUDE.md file:
