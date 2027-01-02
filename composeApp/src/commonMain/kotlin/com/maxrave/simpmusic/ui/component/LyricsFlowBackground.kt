@@ -94,7 +94,7 @@ internal fun rememberAnimatedLyricsBackground(): Boolean {
 internal fun LyricsFlowBackground(
     artwork: ImageBitmap?,
     videoId: String?,
-    positionMs: Long,
+    positionMs: () -> Long,
     playing: Boolean,
     modifier: Modifier = Modifier,
     dim: Float = DEFAULT_DIM,
